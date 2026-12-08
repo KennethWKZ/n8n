@@ -8,10 +8,6 @@
       "types": "./dist/configs/base.d.js",
       "default": "./dist/configs/base.js"
     },
-    "./encryption-boundary": {
-      "types": "./dist/configs/encryption-boundary.d.js",
-      "default": "./dist/configs/encryption-boundary.js"
-    },
     "./backend": {
       "types": "./dist/configs/backend.d.js",
       "default": "./dist/configs/backend.js"
@@ -31,10 +27,6 @@
     "./plugin": {
       "types": "./dist/plugin.d.ts",
       "default": "./dist/plugin.js"
-    },
-    "./node": {
-      "types": "./dist/configs/node.d.js",
-      "default": "./dist/configs/node.js"
     }
   },
   "scripts": {
