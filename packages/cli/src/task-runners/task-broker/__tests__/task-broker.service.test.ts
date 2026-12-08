@@ -1216,8 +1216,7 @@ describe('TaskBroker', () => {
 			const taskId = 'task1';
 			const runnerId = 'runner1';
 			const requesterId = 'requester1';
-			// a literal rather than a mock: `mock` proxies the array, breaking deep equality
-			const runner: TaskRunner = { id: runnerId, taskTypes: ['test'], lastSeen: new Date() };
+			const runner = mock<TaskRunner>({ id: runnerId });
 			const runnerCallback = vi.fn();
 			const requesterCallback = vi.fn();
 

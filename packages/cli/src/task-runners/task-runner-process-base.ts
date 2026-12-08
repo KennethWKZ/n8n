@@ -111,6 +111,7 @@ export abstract class TaskRunnerProcessBase extends TypedEmitter<TaskRunnerProce
 
 		const grantToken = await this.authService.createGrantToken(this.runnerId);
 		const taskBrokerUri = `http://127.0.0.1:${this.runnerConfig.port}`;
+
 		const runnerProcess = this.startProcess(grantToken, taskBrokerUri, this.runnerId);
 
 		try {

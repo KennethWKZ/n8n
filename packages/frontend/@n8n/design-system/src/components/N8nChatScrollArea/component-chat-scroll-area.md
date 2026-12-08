@@ -119,7 +119,7 @@ N8nChatScrollArea                # position: relative; height: 100%
 │   ├── .topSentinel             # IntersectionObserver → load-older
 │   ├── slot default 						 # message list; fills the free height, so `height: 100%` works
 		└── ScrollDownButton   			 # Optional shown if last message isn't in view
-│   ├── .spacer
+│   ├── .spacer          
 │   └── .bottomSentinel          # IntersectionObserver → isAtBottom
 │                                # overflow-anchor: auto
 └── .inputOverlay                # position: absolute; bottom: 0; fade
@@ -141,7 +141,7 @@ N8nChatScrollArea                # position: relative; height: 100%
 - **Host calls `scrollToBottom()`** (for example, from an app-wide shortcut): jump to the bottom with no animation. Follow content again.
 - **Thread is too short to scroll:** emit `load-older` after the first render. Emit it again after each load while the top stays visible. Hide the button.
 
-The user's scroll position is the only signal that pauses or resumes following.
+The user's scroll position is the only signal that pauses or resumes following. 
 Only the user moves the view, with the exception of the first render.
 
 ## Open questions

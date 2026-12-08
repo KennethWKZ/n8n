@@ -16,7 +16,10 @@ import { pathToFileURL } from 'node:url';
 const WORKSPACE_FILE = 'pnpm-workspace.yaml';
 const ROOT_MANIFEST = 'package.json';
 const NODES_BASE_MANIFEST = 'packages/nodes-base/package.json';
-const EDIT_IMAGE_NATIVE_PACKAGES = new Set(['@napi-rs/canvas', '@napi-rs/image']);
+const EDIT_IMAGE_NATIVE_PACKAGES = new Set([
+	'@napi-rs/canvas',
+	'@napi-rs/image',
+]);
 
 const BUMP_ONLY = [/^pnpm-workspace\.yaml$/, /^pnpm-lock\.yaml$/, /(^|\/)package\.json$/];
 

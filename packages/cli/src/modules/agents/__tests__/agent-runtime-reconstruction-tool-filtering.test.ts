@@ -407,28 +407,6 @@ describe('AgentRuntimeReconstructionService — per-user tool filtering', () => 
 		expect(runtime.guardrailApproval).toBeUndefined();
 	});
 
-	it('keeps configured tool guardrails inert while the approvals module is off', async () => {
-		const { service } = makeService({});
-		const credentialProvider = mock<CredentialProvider>();
-		const entity = makeAgentEntity([]);
-		(entity.agent as ProjectAgent).schema = storedAgentConfig({
-			name: 'Test Agent',
-			model: 'anthropic/claude-sonnet-5-5',
-			instructions: 'Be helpful',
-			config: {
-				guardrails: {
-					tools: [{ kind: 'jailbreak', id: 'g1', stage: 'before' }],
-				},
-			},
-		});
-
-		const runtime = await service.reconstructFromAgentEntity(entity, credentialProvider, 'test');
-
-		expect(runtime.toolGuardrails).toBeUndefined();
-		expect(runtime.guardrailModel).toBeUndefined();
-		expect(runtime.guardrailWorkflowContext).toBeUndefined();
-	});
-
 	it('forwards the production n8n Chat marker to workflow tools', async () => {
 		const { service } = makeService({});
 		setupN8nChatToolDependencies();

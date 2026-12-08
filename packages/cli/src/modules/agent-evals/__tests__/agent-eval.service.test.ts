@@ -13,9 +13,9 @@ import { mock, type MockProxy } from 'vitest-mock-extended';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '@n8n/errors';
 import type { CredentialsService } from '@/credentials/credentials.service';
 import type { AgentConfigService } from '@/modules/agents/agent-config.service';
+import { userHasScopes } from '@/permissions.ee/check-access';
 import type { ProjectAgent } from '@/modules/agents/entities/agent.entity';
 import type { AgentRepository } from '@/modules/agents/repositories/agent.repository';
-import { userHasScopes } from '@/permissions.ee/check-access';
 
 import type { AgentEvalCaseGenerationService } from '../agent-eval-case-generation.service';
 import type { AgentEvalRunnerService } from '../agent-eval-runner.service';

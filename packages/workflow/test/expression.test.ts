@@ -81,7 +81,7 @@ describe('Expression', () => {
 
 			vi.useFakeTimers({ now: new Date() });
 			expect(() => evaluate('={{constructor}}')).toThrowError(
-				'Cannot access "constructor" due to security concerns',
+				new ExpressionError('Cannot access "constructor" due to security concerns'),
 			);
 			vi.useRealTimers();
 
@@ -244,7 +244,7 @@ describe('Expression', () => {
 
 			vi.useFakeTimers({ now: new Date() });
 			expect(() => evaluate("={{ Date['constructor']('testFn()')()}}")).toThrowError(
-				'Cannot access "constructor" due to security concerns',
+				new ExpressionError('Cannot access "constructor" due to security concerns'),
 			);
 			vi.useRealTimers();
 
@@ -878,8 +878,7 @@ describe('Expression', () => {
 				],
 				[
 					'template substitution',
-					'={{ new (class { [`$' +
-						"{''}__sanitize`] = ''.concat.bind(''); r = ({})['con' + 'structor'] })().r }}",
+					"={{ new (class { [`${''}__sanitize`] = ''.concat.bind(''); r = ({})['con' + 'structor'] })().r }}",
 				],
 			])(
 				'should keep the reserved sanitizer reachable only lexically (%s key)',

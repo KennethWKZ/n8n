@@ -1,4 +1,3 @@
-import { Container } from '@n8n/di';
 // Experiment cleanup (123_surface_mcp_to_claude_trial_users)
 import { mock } from 'vitest-mock-extended';
 import type { MessageEventBus } from '@/eventbus/message-event-bus/message-event-bus';
@@ -42,6 +41,7 @@ import {
 	SharedWorkflowRepository,
 	User,
 } from '@n8n/db';
+import { Container } from '@n8n/di';
 import type { SecurityContext } from '@n8n/permissions';
 import { InstanceSettings } from 'n8n-core';
 import type { IRun } from 'n8n-workflow';
@@ -59,6 +59,7 @@ import { ActiveExecutions } from '@/active-executions';
 import { CollaborationService } from '@/collaboration/collaboration.service';
 import { CredentialsService } from '@/credentials/credentials.service';
 import { ExecutionListService } from '@/executions/execution-list.service';
+
 import { ExecutionService } from '@/executions/execution.service';
 import { DataTableProxyService } from '@n8n/backend-module-data-table';
 import { NodeCatalogService } from '@/node-catalog';

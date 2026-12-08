@@ -80,16 +80,6 @@ judge adds `approval_judge_failure_reason` (`timeout`, `stopped`,
 adds `approval_reason`. A decision that the judge model made also has its
 `llm: approval-judge` run. A review that failed before the model call has none.
 
-The trace of a run shows the mode as `approval_mode` in the metadata of its
-root run and its `agent: orchestrator` run: `manual`, `auto`, or `unavailable`
-when the flag is off. In Auto, each reviewed approval adds an `approval: review`
-run to the trace, with the tag `approval-review`. Its metadata has `tool_name`,
-`approval_route` (`always-ask`, `low-risk` or `judge`), `approval_decision`
-(`approve` or `ask`), `approval_decided_by` (`rule` or `judge`),
-`approval_judge_failed`, and `tool_call_id` when the call has one. Its output
-adds `approval_reason`. A decision that the judge model made also has its
-`llm: approval-judge` run. A review that failed before the model call has none.
-
 ### Approval copy
 
 An approval card has a title and a description. The title names the asset without

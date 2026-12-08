@@ -4,11 +4,7 @@
 		"rootDir": "src",
 		"outDir": "dist",
 		"types": ["vite/client", "vitest/globals"],
-		"isolatedModules": true,
-		// Use ESLint bundled types for config helpers and plugins.
-		"paths": {
-			"eslint": ["./node_modules/eslint/lib/types/index.d.ts"]
-		}
+		"isolatedModules": true
 	},
 	"include": ["src/**/*.ts"],
 	"exclude": ["src/template/templates/**/template", "src/template/templates/shared"]

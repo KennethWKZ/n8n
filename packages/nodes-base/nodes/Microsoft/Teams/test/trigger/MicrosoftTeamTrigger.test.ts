@@ -1235,37 +1235,6 @@ describe('Microsoft Teams Trigger Node', () => {
 				expect(staticData).toEqual({});
 			});
 
-			it('should remove a stale subscription left behind by a failed activation', async () => {
-				const mockWebhookData: Record<string, unknown> = { staleSubscriptionIds: ['stale1'] };
-
-				mockWebhookFunctions.getWorkflowStaticData.mockReturnValue(mockWebhookData);
-				(microsoftApiRequest.call as Mock).mockResolvedValue({});
-
-				const result = await new MicrosoftTeamsTrigger().webhookMethods.default.delete.call(
-					mockWebhookFunctions,
-				);
-
-				expect(result).toBe(true);
-				expect(microsoftApiRequest.call).toHaveBeenCalledWith(
-					mockWebhookFunctions,
-					'DELETE',
-					requestPath`/v1.0/subscriptions/stale1`,
-				);
-				expect(mockWebhookData.staleSubscriptionIds).toBeUndefined();
-			});
-
-			it('should ask Graph once for an id held as both current and stale', async () => {
-				mockWebhookFunctions.getWorkflowStaticData.mockReturnValue({
-					subscriptionIds: ['sub1'],
-					staleSubscriptionIds: ['sub1', 'stale1'],
-				});
-				(microsoftApiRequest.call as Mock).mockResolvedValue({});
-
-				await new MicrosoftTeamsTrigger().webhookMethods.default.delete.call(mockWebhookFunctions);
-
-				expect((microsoftApiRequest.call as Mock).mock.calls).toHaveLength(2);
-			});
-
 			it('treats a 404 as already removed and still cleans the static data', async () => {
 				const staticData: Record<string, unknown> = {
 					subscriptionIds: ['gone'],

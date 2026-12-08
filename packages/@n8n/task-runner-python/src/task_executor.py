@@ -402,27 +402,6 @@ class TaskExecutor:
     def _wrap_code(raw_code: str) -> str:
         indented_code = textwrap.indent(raw_code, "    ")
         return f"def _user_function():\n{indented_code}\n\n{EXECUTOR_USER_OUTPUT_KEY} = _user_function()"
-    
-    @staticmethod
-    def _extract_json_data_per_item(user_output):
-        if not isinstance(user_output, dict):
-            return user_output
-
-        if "json" in user_output:
-            return user_output["json"]
-
-        if "binary" in user_output:
-            return {k: v for k, v in user_output.items() if k != "binary"}
-
-        return user_output
-
-    @staticmethod
-    def _compile_user_code(raw_code: str, filename: str):
-        wrapped_code = TaskExecutor._wrap_code(raw_code)
-        tree = ast.parse(wrapped_code, filename, "exec")
-        tree = FormatGuardTransformer().visit(tree)
-        ast.fix_missing_locations(tree)
-        return compile(tree, filename, "exec")
 
     @staticmethod
     def _compile_user_code(raw_code: str, filename: str):

@@ -308,11 +308,7 @@ describe('WorkflowPublicationApplier', () => {
 				credentials: { httpBearerAuth: { id: 'cred-1', name: 'Owner token' } },
 			});
 			const nodes = [trigger, subNode];
-			workflowHistoryRepository.findOneBy.mockResolvedValue({
-				...newVersion,
-				nodes,
-				setUpdateDate: () => {},
-			});
+			workflowHistoryRepository.findOneBy.mockResolvedValue({ ...newVersion, nodes });
 			setTriggerSets([], [trigger]);
 
 			await applier.apply(makeRecord(), abort);

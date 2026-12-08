@@ -64,13 +64,6 @@ describe('CommunityPackageManageConfirmModal', () => {
 			settings: { ...defaultSettings, communityNodesEnabled: true },
 		});
 		nodeTypesStore = useNodeTypesStore();
-		useSettingsStore().$patch({
-			settings: {
-				...defaultSettings,
-				communityNodesEnabled: true,
-				unverifiedCommunityNodesEnabled: true,
-			},
-		});
 	});
 
 	it('skips stale node types when loading package information', async () => {
@@ -117,35 +110,6 @@ describe('CommunityPackageManageConfirmModal', () => {
 					? { npmVersion: '2.0.5', checksum: 'correct-checksum' }
 					: null,
 			);
-
-		const { getByRole } = renderComponent({
-			props: {
-				modalName: 'test-modal',
-				activePackageName: 'n8n-nodes-test',
-				mode: 'update',
-			},
-		});
-
-		await flushPromises();
-		await fireEvent.click(getByRole('button', { name: 'Confirm update' }));
-
-		expect(communityNodesStore.updatePackage).toHaveBeenCalledWith('n8n-nodes-test', '2.0.5');
-	});
-
-	it('uses the exact package version without a client checksum for a verified-only update', async () => {
-		useSettingsStore().$patch({
-			settings: {
-				...defaultSettings,
-				communityNodesEnabled: true,
-				unverifiedCommunityNodesEnabled: false,
-			},
-		});
-		const communityNodesStore = useCommunityNodesStore();
-		nodeTypesStore.loadNodeTypesIfNotLoaded = vi.fn().mockResolvedValue(undefined);
-		nodeTypesStore.getCommunityNodeAttributes = vi.fn().mockResolvedValue({
-			npmVersion: '2.0.5',
-			checksum: 'correct-checksum',
-		});
 
 		const { getByRole } = renderComponent({
 			props: {

@@ -139,7 +139,6 @@ export class ExpressionError extends Error {
 // ============================================================================
 
 const unsafeObjectProperties = new Set([
-	// Mirror of packages/workflow/src/utils.ts `unsafeObjectProperties`
 	'__proto__',
 	'prototype',
 	'constructor',

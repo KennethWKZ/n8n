@@ -33,18 +33,8 @@ const mockWs = (readyState = WS_OPEN, isAlive = true) => {
 	return ws;
 };
 
-type KnownRunner = NonNullable<ReturnType<ReturnType<TaskBroker['getKnownRunners']>['get']>>;
-
-const mockTaskBroker = (runners: Array<{ id: string; taskTypes: string[] }> = []) => {
-	const taskBroker = mock<TaskBroker>();
-	taskBroker.getKnownRunners.mockReturnValue(
-		new Map(runners.map((runner) => [runner.id, { runner } as KnownRunner])),
-	);
-	return taskBroker;
-};
-
 const createServer = ({
-	taskBroker = mockTaskBroker(),
+	taskBroker = mock<TaskBroker>(),
 	disconnectAnalyzer = mock<DefaultTaskRunnerDisconnectAnalyzer>(),
 	heartbeatInterval = 30,
 	runnerLifecycleEvents = mock<TaskRunnerLifecycleEvents>(),

@@ -176,10 +176,6 @@ describe('BinaryDataAccessService', () => {
 				const v2Id = (mode: string) =>
 					`${mode}:workflows/wf1/executions/${v2ExecutionId}/binary_data/${uuid}`;
 
-				beforeEach(() => {
-					dataPlane.getExecution.mockResolvedValue(mock<ExecutionSnapshot>({ workflowId: 'wf1' }));
-				});
-
 				test.each(['filesystem', 'filesystem-v2', 's3', 'azure'])(
 					'grants access for mode %s when the data plane has the execution of the workflow in the path',
 					async (mode) => {

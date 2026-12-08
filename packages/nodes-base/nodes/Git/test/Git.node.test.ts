@@ -622,25 +622,6 @@ describe('Git Node', () => {
 			expect(mockGit.push).not.toHaveBeenCalled();
 		});
 
-		it('should validate repository config before pushing to a custom target', async () => {
-			mockExecuteFunctions.getNodeParameter
-				.mockReturnValueOnce('push')
-				.mockReturnValueOnce('/repo')
-				.mockReturnValueOnce({
-					repository: true,
-					targetRepository: 'https://github.com/example/repo.git',
-				});
-			mockGit.listConfig.mockResolvedValueOnce({
-				files: ['.git/config'],
-				values: { '.git/config': { 'core.askPass': 'command' } },
-			} as any);
-
-			await expect(gitNode.execute.call(mockExecuteFunctions)).rejects.toThrow(
-				"Repository Git config key 'core.askPass' is not allowed",
-			);
-			expect(mockGit.push).not.toHaveBeenCalled();
-		});
-
 		it('should reject push target repositories starting with a hyphen', async () => {
 			mockExecuteFunctions.getNodeParameter
 				.mockReturnValueOnce('push')

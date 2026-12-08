@@ -1,12 +1,12 @@
 {
-	"type": "object",
-	"properties": {
-		"NSN": {
-			"type": "string"
-		},
-		"Status": {
-			"type": "string"
-		}
-	},
-	"version": 5
+    "type": "object",
+    "properties": {
+        "NSN": {
+            "type": "string"
+        },
+        "Status": {
+            "type": "string"
+        }
+    },
+    "version": 5
 }

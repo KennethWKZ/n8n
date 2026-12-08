@@ -267,7 +267,6 @@ watch(
 
 const interactionExtensions = [
 	assistantConfirmationExtension,
-	assistantAutoApprovalExtension,
 	assistantAnsweredQuestionsExtension,
 	assistantAutoApprovalExtension,
 	assistantPreferenceCardExtension,
@@ -366,9 +365,6 @@ defineExpose({
 		</template>
 		<template v-if="slots['composer-header']" #composer-header>
 			<slot name="composer-header" />
-		</template>
-		<template #footer-start>
-			<ApprovalModeSelector :thread-id="props.threadId" />
 		</template>
 		<template #footer-start>
 			<ApprovalModeSelector :thread-id="props.threadId" />
