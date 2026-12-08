@@ -2,8 +2,6 @@ name: 'Docker: Build and Push (Enterprise Pre Release tag or branch only)'
 
 env:
   NODE_OPTIONS: '--max-old-space-size=8192'
-  NODE_VERSION: '24.18.0'
-  PNPM_VERSION: '11.15.0'
 
 on:
   push:
@@ -38,15 +36,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Read Node and pnpm versions from the source
+        id: toolchain
+        run: |
+          node_version=$(sed -nE 's/^variable "NODE_VERSION" \{ default = "([^"]+)" \}$/\1/p' docker/docker-bake.hcl)
+          pnpm_version=$(jq -r '.packageManager | sub("^pnpm@"; "")' package.json)
+          if [ -z "${node_version}" ] || [ -z "${pnpm_version}" ]; then
+            echo "::error::Could not read NODE_VERSION from docker/docker-bake.hcl or packageManager from package.json"
+            exit 1
+          fi
+          {
+            echo "node_version=${node_version}"
+            echo "pnpm_version=${pnpm_version}"
+          } >> "${GITHUB_OUTPUT}"
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: ${{ steps.toolchain.outputs.node_version }}
 
       - name: Enable Corepack
         run: |
           corepack enable
-          corepack prepare pnpm@${{ env.PNPM_VERSION }} --activate
+          corepack prepare pnpm@${{ steps.toolchain.outputs.pnpm_version }} --activate
 
       - name: Get pnpm store directory
         run: |
@@ -123,6 +135,18 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      - name: Read base image pins from docker-bake.hcl
+        id: bake-args
+        run: |
+          docker buildx bake -f docker/docker-bake.hcl --print n8n runners runners-distroless > /tmp/bake.json
+          for target in n8n runners runners-distroless; do
+            {
+              echo "${target//-/_}<<EOF"
+              jq -r --arg t "${target}" '.target[$t].args | to_entries[] | select(.key | IN("NODE_VERSION", "N8N_VERSION", "N8N_RELEASE_TYPE") | not) | "\(.key)=\(.value)"' /tmp/bake.json
+              echo "EOF"
+            } >> "${GITHUB_OUTPUT}"
+          done
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
         with:
@@ -138,9 +162,10 @@ jobs:
           context: .
           file: ./docker/images/n8n/Dockerfile
           build-args: |
-            NODE_VERSION=${{ env.NODE_VERSION }}
+            NODE_VERSION=${{ steps.toolchain.outputs.node_version }}
             N8N_VERSION=${{ steps.context.outputs.n8n_version }}
             N8N_RELEASE_TYPE=stable
+            ${{ steps.bake-args.outputs.n8n }}
           platforms: ${{ matrix.docker_platform }}
           provenance: false
           push: true
@@ -154,9 +179,10 @@ jobs:
           context: .
           file: ./docker/images/runners/Dockerfile
           build-args: |
-            NODE_VERSION=${{ env.NODE_VERSION }}
+            NODE_VERSION=${{ steps.toolchain.outputs.node_version }}
             N8N_VERSION=${{ steps.context.outputs.n8n_version }}
             N8N_RELEASE_TYPE=stable
+            ${{ steps.bake-args.outputs.runners }}
           platforms: ${{ matrix.docker_platform }}
           provenance: false
           push: true
@@ -170,9 +196,10 @@ jobs:
           context: .
           file: ./docker/images/runners/Dockerfile.distroless
           build-args: |
-            NODE_VERSION=${{ env.NODE_VERSION }}
+            NODE_VERSION=${{ steps.toolchain.outputs.node_version }}
             N8N_VERSION=${{ steps.context.outputs.n8n_version }}
             N8N_RELEASE_TYPE=stable
+            ${{ steps.bake-args.outputs.runners_distroless }}
           platforms: ${{ matrix.docker_platform }}
           provenance: false
           push: true
