@@ -12,7 +12,11 @@ on:
 permissions:
   id-token: write
   contents: read
-  packages: write
+
+# One build per branch at a time; a newer push cancels the older build so it cannot overwrite the latest tag.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-push-docker:
@@ -34,7 +38,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Read Node and pnpm versions from the source
         id: toolchain
@@ -85,14 +89,7 @@ jobs:
 
       - name: Set build context
         id: context
-        run: |
-          REF_NAME=${GITHUB_REF##*/}
-
-          {
-            echo "release_type=custom"
-            echo "n8n_version=${REF_NAME}"
-            echo "push_enabled=true"
-          } >> "${GITHUB_OUTPUT}"
+        run: echo "n8n_version=$(jq -r .version packages/cli/package.json)" >> "${GITHUB_OUTPUT}"
 
       - name: Determine Docker tags
         id: determine-tags
