@@ -270,6 +270,7 @@ export class WorkflowsPublicController {
 				filters: {
 					name: query.name,
 					active: query.active,
+					isArchived: query.isArchived,
 					tagNames: query.tags ? parseTagNames(query.tags) : undefined,
 					projectId: query.projectId,
 				},
@@ -977,6 +978,7 @@ export class WorkflowsPublicController {
 			payload: runPayload,
 			user: req.user,
 			waitForWebhook: false,
+			telemetryMetadata: { origin: { caller: 'public_api' } },
 		});
 
 		// `waitForWebhook: false` makes the service throw instead of waiting, so this cannot happen.

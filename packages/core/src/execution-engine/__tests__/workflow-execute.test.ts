@@ -46,7 +46,7 @@ import {
 	WorkflowDataProxy,
 	BINARY_MODE_COMBINED,
 } from 'n8n-workflow';
-import { UnexpectedError, UserError } from '@n8n/errors';
+import { OperationalError, UnexpectedError, UserError } from '@n8n/errors';
 import assert from 'node:assert';
 import type { MockInstance } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -823,6 +823,32 @@ describe('WorkflowExecute', () => {
 			const fullRunData = workflowExecute.getFullRunData(new Date());
 			expect(fullRunData.data.resultData.runData).toHaveProperty(trigger.name);
 			expect(fullRunData.data.resultData.runData).not.toHaveProperty(node1.name);
+		});
+
+		test('records the trigger that the partial execution reuses', async () => {
+			const workflowExecute = new WorkflowExecute(
+				Helpers.WorkflowExecuteAdditionalData(createDeferredPromise<IRun>()),
+				'manual',
+			);
+			const trigger = createNodeData({ name: 'trigger', type: 'n8n-nodes-base.manualTrigger' });
+			const node1 = createNodeData({ name: 'node1' });
+			const workflow = new DirectedGraph()
+				.addNodes(trigger, node1)
+				.addConnections({ from: trigger, to: node1 })
+				.toWorkflow({ name: '', active: false, nodeTypes });
+			const runData: IRunData = {
+				[trigger.name]: [toITaskData([{ data: { name: trigger.name } }])],
+			};
+			vi.spyOn(workflowExecute, 'processRunExecutionData').mockImplementationOnce(vi.fn());
+
+			await workflowExecute.runPartialWorkflow2(workflow, runData, {}, [], {
+				nodeName: node1.name,
+				mode: 'inclusive',
+			});
+
+			expect(workflowExecute.getFullRunData(new Date()).data.startData?.triggerNodeType).toBe(
+				'n8n-nodes-base.manualTrigger',
+			);
 		});
 
 		it('preserves binary data grants when it reconstructs a partial execution', async () => {
@@ -1778,6 +1804,46 @@ describe('WorkflowExecute', () => {
 			expect(issues).toEqual({ [startNode.name]: { execution: false } });
 			expect(nodeTypes.getByNameAndVersion).toHaveBeenCalledTimes(2);
 			expect(nodeParamIssuesSpy).toHaveBeenCalled();
+		});
+
+		it('should name the node when checking its parameters throws', () => {
+			const workflow = new Workflow({
+				nodes: [startNode],
+				connections: {},
+				active: false,
+				nodeTypes,
+			});
+			const regexTimeout = new Error('Regular expression execution timed out');
+			nodeParamIssuesSpy.mockImplementation(() => {
+				throw regexTimeout;
+			});
+
+			expect(() =>
+				workflowExecute.checkReadyForExecution(workflow, { startNode: startNode.name }),
+			).toThrow(
+				expect.objectContaining({
+					message:
+						'Could not check the parameters of node "Start Node": Regular expression execution timed out',
+					cause: regexTimeout,
+					level: 'error',
+				}),
+			);
+		});
+
+		it('should keep the level of a warning-level error when checking parameters throws', () => {
+			const workflow = new Workflow({
+				nodes: [startNode],
+				connections: {},
+				active: false,
+				nodeTypes,
+			});
+			nodeParamIssuesSpy.mockImplementation(() => {
+				throw new OperationalError('Regular expression execution timed out');
+			});
+
+			expect(() =>
+				workflowExecute.checkReadyForExecution(workflow, { startNode: startNode.name }),
+			).toThrow(expect.objectContaining({ level: 'warning' }));
 		});
 
 		it('should check destination node when mode is inclusive', () => {

@@ -63,7 +63,11 @@ import { PromotionsService } from '../promotions.service';
 import { PromotionWorkingDirectoryService } from '../promotion-working-directory.service';
 import { storedAgentConfig } from '@/modules/agents/__tests__/test-utils/stored-agent-config';
 import { createFixtureGit } from './utils/git-remote-fixture';
-import { insertTokenProvider, writeInstancePromotionPackage } from './utils/promotion-fixtures';
+import {
+	createPromotingProjectAdmin,
+	insertTokenProvider,
+	writeInstancePromotionPackage,
+} from './utils/promotion-fixtures';
 
 const instanceFolder = mkdtempSync(path.join(tmpdir(), 'promotion-preview-'));
 const emptyRemoteSeed = path.join(instanceFolder, 'empty-remote.git');
@@ -947,7 +951,7 @@ describe('resources in the preview', () => {
 		expect(changedResources(await loadPreview())).toEqual([]);
 	}, 60_000);
 
-	it('stops Promote when the project or its branch changed after the preview, then pushes what the preview shows', async () => {
+	it('lets a project admin promote their project, stops Promote when the project or its branch changed after the preview, then pushes what the preview shows', async () => {
 		const owner = await createOwner();
 		const project = await createTeamProject('Billing', owner);
 		const invoice = await createWorkflow({ name: 'Invoice', nodes: [], connections: {} }, project);
@@ -960,8 +964,9 @@ describe('resources in the preview', () => {
 		const workflowRepository = Container.get(WorkflowRepository);
 		await workflowRepository.update(invoice.id, { name: 'Invoice (local)' });
 		await workflowRepository.update(reminder.id, { name: 'Reminder (local)' });
+		const projectAdmin = await createPromotingProjectAdmin(owner, project);
 
-		const agent = server.publicApiAgentWithCookie(owner);
+		const agent = server.publicApiAgentWithCookie(projectAdmin);
 		const loadPreview = async () =>
 			(await agent.get(`/promotions/projects/${project.id}/changes/promote`).expect(200)).body;
 		const promoteShown = async (preview: { revision: string }) =>
@@ -975,6 +980,15 @@ describe('resources in the preview', () => {
 
 		// A colleague edits a workflow of the project during the review.
 		const beforeEdit = await loadPreview();
+		const { details } = (
+			await agent
+				.post(`/promotions/projects/${project.id}/changes/promote/details`)
+				.send({ commitSha: beforeEdit.commitSha, keys: [`workflow:${invoice.id}`] })
+				.expect(200)
+		).body;
+		expect(details).toEqual([
+			expect.objectContaining({ after: expect.objectContaining({ name: 'Invoice (local)' }) }),
+		]);
 		await workflowRepository.update(invoice.id, { name: 'Invoice (edited again)' });
 		const head = await remoteHead();
 		expect(await promoteShown(beforeEdit)).toEqual(stopped);
@@ -1300,6 +1314,47 @@ describe('resources in the preview', () => {
 			.expect(200);
 		expect(body.details).toEqual([expect.objectContaining({ key })]);
 		expect(body.missingKeys).toEqual([draftKey]);
+	}, 30_000);
+
+	it("leaves out a credential on the branch that the project admin can't read", async () => {
+		const owner = await createOwner();
+		const project = await createTeamProject('Billing', owner);
+		const payments = await createTeamProject('Payments', owner);
+		const credential = await saveCredential(
+			{ name: 'Payments API', type: 'httpHeaderAuth', data: {} },
+			{ project: payments, role: 'credential:owner' },
+		);
+		// The owner can use every credential, so the branch holds one that Billing can't read.
+		const charge = await buildWorkflowReferencingCredential({
+			name: 'Charge customers',
+			project,
+			credential,
+		});
+		const environments = await createInstanceEnvironments();
+		await exportPreviewBaseline(environments.promote, owner);
+		const projectAdmin = await createPromotingProjectAdmin(owner, project);
+		const agent = server.publicApiAgentWithCookie(projectAdmin);
+		const endpoint = `/promotions/projects/${project.id}/changes/promote`;
+		const { commitSha } = (await agent.get(endpoint).expect(200)).body;
+		const credentialKey = `credential:${credential.id}`;
+		const workflowKey = `workflow:${charge.id}`;
+
+		const loadDetails = async () =>
+			(
+				await agent
+					.post(`${endpoint}/details`)
+					.send({ commitSha, keys: [credentialKey, workflowKey] })
+					.expect(200)
+			).body;
+
+		const expected = {
+			missingKeys: [credentialKey],
+			details: [expect.objectContaining({ key: workflowKey })],
+		};
+		expect(await loadDetails()).toEqual(expected);
+		// The branch still holds the credential after its deletion on this instance.
+		await Container.get(CredentialsRepository).delete(credential.id);
+		expect(await loadDetails()).toEqual(expected);
 	}, 30_000);
 
 	it('returns both sides of a project whose id has a colon', async () => {

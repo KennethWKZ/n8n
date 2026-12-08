@@ -4,7 +4,7 @@ import { screen, waitFor, within } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { defineComponent, h } from 'vue';
-import { N8nDataTableServer } from '@n8n/design-system';
+import { N8nDataTableServer } from '@n8n/design-system/legacy';
 import type { EventBus } from '@n8n/utils/event-bus';
 import { createComponentRenderer } from '@/__tests__/render';
 import { getTooltip, hoverTooltipTrigger, mockedStore } from '@/__tests__/utils';
@@ -438,6 +438,21 @@ describe('MigrationRuleDetail', () => {
 					affectedWorkflows: [
 						mockWorkflowWithIssue,
 						{ ...mockWorkflowWithMultipleNodes, status: 'wont_fix' },
+					],
+				}),
+			);
+
+			renderComponent({ props: { migrationRuleId: 'rule-1' } });
+
+			expect(await screen.findByText('1 affected')).toBeInTheDocument();
+		});
+
+		it('should leave archived workflows out of the affected badge', async () => {
+			vi.mocked(breakingChangesApi.getReportForRule).mockResolvedValue(
+				createMockRuleResult({
+					affectedWorkflows: [
+						mockWorkflowWithIssue,
+						{ ...mockWorkflowWithMultipleNodes, isArchived: true },
 					],
 				}),
 			);
@@ -1675,7 +1690,7 @@ describe('MigrationRuleDetail', () => {
 			renderComponent({ props: { migrationRuleId: 'rule-1' } });
 			await waitFor(() => expect(sortInput()).toHaveValue('Sort by most runs'));
 
-			await userEvent.click(screen.getByRole('columnheader', { name: /Owner/ }));
+			await userEvent.click(screen.getByRole('button', { name: 'Owner' }));
 
 			await waitFor(() => expect(sortInput()).toHaveValue(''));
 		});

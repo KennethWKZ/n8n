@@ -64,8 +64,11 @@ import { FORM_NODE_TYPE, FORM_TRIGGER_NODE_TYPE } from 'n8n-workflow';
 import type { INode, INodeProperties } from 'n8n-workflow';
 import type { INodeUi } from '@/Interface';
 import type { MockInstance } from 'vitest';
-import { WAIT_NODE_TYPE, AGENT_NODE_TYPE } from '@/app/constants';
+import { WAIT_NODE_TYPE, AGENT_NODE_TYPE, NodeVersionNewParameterKey } from '@/app/constants';
 import { useAiGateway } from '@/app/composables/useAiGateway';
+import { useAiGatewayStore } from '@/app/stores/aiGateway.store';
+import { useUIStore } from '@/app/stores/ui.store';
+import { AI_GATEWAY_TOP_UP_MODAL_KEY } from '@/app/constants';
 
 const mockConfirm = vi.fn();
 vi.mock('@/app/composables/useMessage', () => ({
@@ -177,6 +180,38 @@ describe('ParameterInputList', () => {
 			}),
 		).not.toThrow();
 		await flushPromises();
+	});
+
+	it('tags the label of a collection that the node version added', async () => {
+		ndvStore.activeNode = TEST_NODE_NO_ISSUES;
+		const collection = (name: string, displayName: string): INodeProperties => ({
+			displayName,
+			name,
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			options: [{ displayName: 'Field Name', name: 'fieldName', type: 'string', default: '' }],
+		});
+		const { findAllByTestId } = renderComponent({
+			props: {
+				path: 'parameters',
+				parameters: [
+					collection('oldOptions', 'Old Options'),
+					collection('newOptions', 'New Options'),
+				],
+				nodeValues: { parameters: { oldOptions: {}, newOptions: {} } },
+			},
+			global: {
+				provide: {
+					[NodeVersionNewParameterKey as symbol]: (path: string) =>
+						path === 'parameters.newOptions',
+				},
+			},
+		});
+
+		const tags = await findAllByTestId('parameter-new-tag');
+		expect(tags).toHaveLength(1);
+		expect(tags[0].closest('.multi-parameter')).toHaveTextContent('New Options');
 	});
 
 	it('remounts parameter inputs when navigating between nodes that share a parameter name', async () => {
@@ -2370,6 +2405,126 @@ describe('ParameterInputList', () => {
 			expect(
 				container.querySelector('[data-test-id="ai-gateway-unsupported-action-notice"]'),
 			).not.toBeInTheDocument();
+		});
+	});
+
+	describe('AI Gateway premium models notice', () => {
+		const modelParameter: INodeProperties = {
+			displayName: 'Model',
+			name: 'model',
+			type: 'string',
+			default: '',
+		};
+		const temperatureParameter: INodeProperties = {
+			displayName: 'Temperature',
+			name: 'temperature',
+			type: 'number',
+			default: 0.7,
+		};
+
+		function setup({ hiddenPremiumModels = true }: { hiddenPremiumModels?: boolean } = {}) {
+			const aiGatewayStore = mockedStore(useAiGatewayStore);
+			aiGatewayStore.hasHiddenPremiumModels.mockReturnValue(hiddenPremiumModels);
+			ndvStore.activeNode = {
+				...TEST_NODE_NO_ISSUES,
+				type: '@n8n/n8n-nodes-langchain.lmChatOpenAi',
+				credentials: { openAiApi: { id: null, name: '', __aiGatewayManaged: true } },
+			};
+			return { aiGatewayStore, uiStore: mockedStore(useUIStore) };
+		}
+
+		async function render(parameters: INodeProperties[], path = 'parameters') {
+			// `I18nT` resolves against the real global i18n instance.
+			const { i18nInstance } = await vi.importActual<typeof import('@n8n/i18n')>('@n8n/i18n');
+			const result = renderComponent({
+				props: { parameters, nodeValues: { parameters: {} }, path },
+				global: { plugins: [i18nInstance] },
+			});
+			await flushPromises();
+			return result;
+		}
+
+		it.each(['model', 'modelId', 'modelName'])(
+			'shows the notice once under the "%s" parameter',
+			async (name) => {
+				setup();
+
+				const { queryAllByTestId } = await render([
+					{ ...modelParameter, name },
+					temperatureParameter,
+				]);
+
+				expect(queryAllByTestId('ai-gateway-premium-models-notice')).toHaveLength(1);
+			},
+		);
+
+		it('shows the notice only once when several model parameters are visible', async () => {
+			setup();
+
+			const { queryAllByTestId } = await render([
+				modelParameter,
+				{ ...modelParameter, name: 'modelId' },
+			]);
+
+			expect(queryAllByTestId('ai-gateway-premium-models-notice')).toHaveLength(1);
+		});
+
+		it('passes the node to the store check', async () => {
+			const { aiGatewayStore } = setup();
+
+			await render([modelParameter]);
+
+			expect(aiGatewayStore.hasHiddenPremiumModels).toHaveBeenCalledWith(
+				expect.objectContaining({ type: '@n8n/n8n-nodes-langchain.lmChatOpenAi' }),
+			);
+		});
+
+		it('hides the notice when the store reports no hidden premium models', async () => {
+			setup({ hiddenPremiumModels: false });
+
+			const { queryByTestId } = await render([modelParameter]);
+
+			expect(queryByTestId('ai-gateway-premium-models-notice')).not.toBeInTheDocument();
+		});
+
+		it('hides the notice when no model parameter is visible', async () => {
+			setup();
+
+			const { queryByTestId } = await render([temperatureParameter]);
+
+			expect(queryByTestId('ai-gateway-premium-models-notice')).not.toBeInTheDocument();
+		});
+
+		it('shows the notice for top-level parameters without a path', async () => {
+			setup();
+
+			const { queryAllByTestId } = await render([modelParameter], '');
+
+			expect(queryAllByTestId('ai-gateway-premium-models-notice')).toHaveLength(1);
+		});
+
+		it('hides the notice for nested model parameters', async () => {
+			setup();
+
+			const { queryByTestId } = await render([modelParameter], 'parameters.options');
+
+			expect(queryByTestId('ai-gateway-premium-models-notice')).not.toBeInTheDocument();
+		});
+
+		it('opens the premium models modal from the notice link', async () => {
+			const { uiStore } = setup();
+
+			const { getByTestId, getByText } = await render([modelParameter]);
+			expect(getByTestId('ai-gateway-premium-models-notice')).toHaveTextContent(
+				"Some models aren't listed. Using premium models with Gateway credits requires a paid plan. generic.upgrade or use your own credential",
+			);
+
+			await fireEvent.click(getByText('generic.upgrade'));
+
+			expect(uiStore.openModalWithData).toHaveBeenCalledWith({
+				name: AI_GATEWAY_TOP_UP_MODAL_KEY,
+				data: { variant: 'premiumModels' },
+			});
 		});
 	});
 

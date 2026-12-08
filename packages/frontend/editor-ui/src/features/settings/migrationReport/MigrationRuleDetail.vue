@@ -12,14 +12,10 @@ import { useUIStore } from '@/app/stores/ui.store';
 import {
 	N8nBadge,
 	N8nButton,
-	N8nDataTableServer,
 	N8nIcon,
 	N8nInfoTip,
 	N8nInput,
 	N8nLink,
-	N8nLoading,
-	N8nOption,
-	N8nSelect,
 	N8nSelectedItemsInfo,
 	N8nSettingsLayout,
 	N8nSettingsPageHeader,
@@ -28,7 +24,9 @@ import {
 	N8nTooltip,
 	N8nUserSelect,
 } from '@n8n/design-system';
-import type { TableHeader, TextColor } from '@n8n/design-system';
+import { N8nDataTableServer, N8nLoading, N8nOption, N8nSelect } from '@n8n/design-system/legacy';
+import type { TextColor } from '@n8n/design-system';
+import type { TableHeader } from '@n8n/design-system/legacy';
 import * as breakingChangesApi from '@n8n/rest-api-client/api/breaking-changes';
 import { useI18n } from '@n8n/i18n';
 import { useRBACStore } from '@n8n/stores/rbac.store';
@@ -67,6 +65,7 @@ import {
 	isBusy,
 	isSelectable,
 	isStale,
+	isUnresolved,
 	type MigrationContext,
 	type RowContext,
 } from './findingState';
@@ -272,8 +271,14 @@ function openMigrateModal(workflows: AffectedWorkflow[]) {
 }
 
 // Won't fix counts as resolved, so the badge counts only the unresolved findings. A
-// migration fixes the finding on save, so a migrated row is not unresolved either.
-const openCount = computed(() => quickFilterCounts.value.open);
+// migration fixes the finding on save, so a migrated row is not unresolved either. An
+// archived workflow does not run, so the badge leaves it out whatever the table shows.
+const openCount = computed(
+	() =>
+		state.value.affectedWorkflows.filter(
+			(row) => !row.isArchived && isUnresolved(row, migrationContext.value),
+		).length,
+);
 
 const { savingWorkflowIds, onFindingStatusChange, changeFindingStatuses } = useFindingTriage({
 	ruleId: () => props.migrationRuleId,
@@ -447,7 +452,12 @@ const onSearchInput = (value: string) => {
 const currentUserId = computed(() => usersStore.currentUserId ?? undefined);
 
 const quickFilterCounts = computed(() =>
-	countQuickFilters(state.value.affectedWorkflows, migrationContext.value, currentUserId.value),
+	countQuickFilters(
+		state.value.affectedWorkflows,
+		migrationContext.value,
+		currentUserId.value,
+		workflowFilters.value.showArchived,
+	),
 );
 
 const ownerFilterOptions = computed(() =>
