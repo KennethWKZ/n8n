@@ -89,27 +89,34 @@ jobs:
           PLATFORM="${{ matrix.platform }}"
           ECR_REPO_URL=${{ secrets.ECR_REPO_URL }}
           RUNNERS_ECR_REPO_URL=${{ secrets.RUNNERS_ECR_REPO_URL }}
+          N8N_VERSION=$(jq -r .version packages/cli/package.json)
           PRIMARY_TAG="${ECR_REPO_URL}:${REF_NAME}-${PLATFORM}"
           LATEST_TAG="${ECR_REPO_URL}:latest-${PLATFORM}"
+          VERSION_TAG="${ECR_REPO_URL}:${N8N_VERSION}-${PLATFORM}"
           RUNNERS_PRIMARY_TAG="${RUNNERS_ECR_REPO_URL}:${REF_NAME}-${PLATFORM}"
           RUNNERS_LATEST_TAG="${RUNNERS_ECR_REPO_URL}:latest-${PLATFORM}"
+          RUNNERS_VERSION_TAG="${RUNNERS_ECR_REPO_URL}:${N8N_VERSION}-${PLATFORM}"
           RUNNERS_DISTROLESS_PRIMARY_TAG="${RUNNERS_ECR_REPO_URL}:${REF_NAME}-distroless-${PLATFORM}"
           RUNNERS_DISTROLESS_LATEST_TAG="${RUNNERS_ECR_REPO_URL}:latest-distroless-${PLATFORM}"
+          RUNNERS_DISTROLESS_VERSION_TAG="${RUNNERS_ECR_REPO_URL}:${N8N_VERSION}-distroless-${PLATFORM}"
 
           # n8n / runners / distroless tags (single redirect for shellcheck SC2129)
           {
             echo "n8n_tags<<EOF"
             echo "${PRIMARY_TAG}"
             echo "${LATEST_TAG}"
+            echo "${VERSION_TAG}"
             echo "EOF"
             echo "n8n_primary_tag=${PRIMARY_TAG}"
             echo "runners_tags<<EOF"
             echo "${RUNNERS_PRIMARY_TAG}"
             echo "${RUNNERS_LATEST_TAG}"
+            echo "${RUNNERS_VERSION_TAG}"
             echo "EOF"
             echo "runners_distroless_tags<<EOF"
             echo "${RUNNERS_DISTROLESS_PRIMARY_TAG}"
             echo "${RUNNERS_DISTROLESS_LATEST_TAG}"
+            echo "${RUNNERS_DISTROLESS_VERSION_TAG}"
             echo "EOF"
           } >> "${GITHUB_OUTPUT}"
 
